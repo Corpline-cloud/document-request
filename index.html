@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Corpline - Document Request</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #1a1a1a; min-height: 100vh; }
+    .container { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar { width: 280px; background: #111; color: #fff; padding: 40px 30px; flex-shrink: 0; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; }
+    .sidebar-logo { font-size: 28px; font-weight: 300; letter-spacing: 1px; margin-bottom: 50px; }
+    .sidebar-logo span { font-weight: 700; }
+    .steps { list-style: none; flex: 1; }
+    .step-item { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 36px; position: relative; cursor: default; }
+    .step-item:not(:last-child)::after { content: ''; position: absolute; left: 15px; top: 34px; width: 2px; height: calc(100% + 4px); background: #333; transition: background 0.4s; }
+    .step-item.completed:not(:last-child)::after { background: #4ade80; }
+    .step-circle { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #444; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; flex-shrink: 0; transition: all 0.4s; color: #666; }
+    .step-item.active .step-circle { border-color: #fff; background: #fff; color: #111; }
+    .step-item.completed .step-circle { border-color: #4ade80; background: #4ade80; color: #111; }
+    .step-label { padding-top: 4px; }
+    .step-label strong { display: block; font-size: 15px; margin-bottom: 2px; color: #888; transition: color 0.3s; }
+    .step-label small { color: #555; font-size: 12px; }
+    .step-item.active .step-label strong { color: #fff; }
+    .step-item.active .step-label small { color: #bbb; }
+    .step-item.completed .step-label strong { color: #4ade80; }
+    .step-item.completed .step-label small { color: #4ade80; }
+    .checkmark-svg { width: 16px; height: 16px; fill: none; stroke: #111; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Main */
+    .main { flex: 1; margin-left: 280px; padding: 50px 60px; max-width: 780px; }
+    .main h1 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+    .main .subtitle { color: #666; font-size: 15px; margin-bottom: 36px; line-height: 1.5; }
+    .form-step { display: none; animation: fadeIn 0.3s ease; }
+    .form-step.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Form elements */
+    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #333; }
+    label .hint { font-weight: 400; color: #888; font-size: 13px; }
+    input[type="text"], input[type="email"], textarea { width: 100%; padding: 12px 14px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 15px; font-family: inherit; transition: border-color 0.2s; background: #fff; }
+    input[type="text"]:focus, input[type="email"]:focus, textarea:focus { outline: none; border-color: #111; }
+    input.error { border-color: #e53935; }
+    .field-group { margin-bottom: 22px; }
+
+    /* Checkbox */
+    .checkbox-row { display: flex; align-items: center; gap: 10px; margin-top: 28px; margin-bottom: 8px; padding: 14px 16px; background: #e8f5e9; border-radius: 8px; cursor: pointer; transition: background 0.2s; }
+    .checkbox-row:hover { background: #c8e6c9; }
+    .checkbox-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #111; cursor: pointer; }
+    .checkbox-row span { font-size: 14px; color: #333; }
+
+    /* Upload */
+    .upload-area { border: 2px dashed #ccc; border-radius: 10px; padding: 28px 20px; text-align: center; cursor: pointer; transition: all 0.2s; background: #fafafa; margin-bottom: 6px; position: relative; }
+    .upload-area:hover { border-color: #999; background: #f0f0f0; }
+    .upload-area.has-file { border-color: #4ade80; background: #f0fdf4; }
+    .upload-area.dragover { border-color: #111; background: #f0f0f0; }
+    .upload-area .icon { font-size: 28px; margin-bottom: 6px; color: #999; }
+    .upload-area p { font-size: 14px; color: #666; }
+    .upload-area p strong { color: #111; }
+    .upload-area .file-name { font-size: 13px; color: #4ade80; font-weight: 600; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .remove-file { background: none; border: none; color: #e53935; cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 4px; }
+    .remove-file:hover { background: #ffebee; }
+    .upload-note { font-size: 12px; color: #999; margin-bottom: 24px; line-height: 1.5; }
+    .upload-note.warning { color: #e65100; }
+    .optional-section { margin-top: 32px; padding-top: 24px; border-top: 1px solid #eee; }
+    .optional-section h3 { font-size: 15px; color: #666; font-weight: 500; margin-bottom: 18px; }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 12px; margin-top: 36px; }
+    .btn { padding: 13px 32px; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; font-family: inherit; }
+    .btn-primary { background: #111; color: #fff; }
+    .btn-primary:hover { background: #333; }
+    .btn-primary:disabled { background: #999; cursor: not-allowed; }
+    .btn-secondary { background: transparent; color: #666; border: 1.5px solid #ddd; }
+    .btn-secondary:hover { border-color: #999; color: #333; }
+
+    /* Success */
+    .success-screen { display: none; text-align: center; padding: 60px 20px; animation: fadeIn 0.5s ease; }
+    .success-screen .checkmark-big { width: 72px; height: 72px; background: #4ade80; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; }
+    .success-screen .checkmark-big svg { width: 36px; height: 36px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .success-screen h2 { font-size: 24px; margin-bottom: 10px; }
+    .success-screen p { color: #666; font-size: 15px; line-height: 1.6; }
+    .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid #fff; border-top-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 8px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .sidebar { position: relative; width: 100%; flex-direction: row; align-items: center; padding: 20px; top: auto; left: auto; bottom: auto; }
+      .sidebar-logo { margin-bottom: 0; margin-right: auto; font-size: 22px; }
+      .steps { display: flex; gap: 12px; flex: 0; }
+      .step-item { margin-bottom: 0; }
+      .step-item:not(:last-child)::after { display: none; }
+      .step-label { display: none; }
+      .container { flex-direction: column; }
+      .main { margin-left: 0; padding: 28px 20px; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <form id="corplineForm" action="https://formspree.io/f/YOUR_FORM_ID" method="POST" enctype="multipart/form-data">
+  <div class="container">
+    <aside class="sidebar">
+      <div class="sidebar-logo"><span>corp</span>line</div>
+      <ul class="steps">
+        <li class="step-item active" data-step="1">
+          <div class="step-circle">1</div>
+          <div class="step-label"><strong>Company Name</strong><small>Choose your company name</small></div>
+        </li>
+        <li class="step-item" data-step="2">
+          <div class="step-circle">2</div>
+          <div class="step-label"><strong>Information</strong><small>Personal details</small></div>
+        </li>
+        <li class="step-item" data-step="3">
+          <div class="step-circle">3</div>
+          <div class="step-label"><strong>Documents</strong><small>Upload required files</small></div>
+        </li>
+      </ul>
+    </aside>
+
+    <main class="main">
+      <h1>Document Request</h1>
+      <p class="subtitle">Thank you for choosing Corpline. To move to the next steps, please complete the form below.</p>
+
+      <!-- Step 1: Company Name -->
+      <div class="form-step active" id="step1">
+        <div class="field-group">
+          <label for="company1">Company Name &mdash; Option 1 <span class="hint">(Top priority)</span></label>
+          <input type="text" id="company1" name="Company Name Option 1" placeholder="Your preferred company name" required>
+        </div>
+        <div class="field-group">
+          <label for="company2">Company Name &mdash; Option 2</label>
+          <input type="text" id="company2" name="Company Name Option 2" placeholder="Second choice">
+        </div>
+        <div class="field-group">
+          <label for="company3">Company Name &mdash; Option 3</label>
+          <input type="text" id="company3" name="Company Name Option 3" placeholder="Third choice">
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="preApproved" name="Names Pre-Approved" value="Yes">
+          <span>These names have already been agreed and approved</span>
+        </label>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="goToStep(2)">Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Information -->
+      <div class="form-step" id="step2">
+        <div class="field-group">
+          <label for="motherName">Mother's Full Name</label>
+          <input type="text" id="motherName" name="Mother Full Name" placeholder="Enter full name" required>
+        </div>
+        <div class="field-group">
+          <label for="fatherName">Father's Full Name</label>
+          <input type="text" id="fatherName" name="Father Full Name" placeholder="Enter full name" required>
+        </div>
+        <div class="field-group">
+          <label for="homeAddress">Home Country Address</label>
+          <textarea id="homeAddress" name="Home Country Address" rows="3" placeholder="Enter your full home country address" required></textarea>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" onclick="goToStep(1)">Back</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(3)">Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Documents -->
+      <div class="form-step" id="step3">
+        <div class="field-group">
+          <label>Passport Copy</label>
+          <div class="upload-area" id="area-passport">
+            <input type="file" id="passport" name="Passport Copy" accept=".pdf,.jpg,.jpeg,.png" hidden>
+            <div class="icon">&#128196;</div>
+            <p><strong>Click to upload</strong> or drag and drop</p>
+            <div class="file-name"></div>
+          </div>
+          <p class="upload-note warning">Clear scan only &mdash; photos taken with a phone are not accepted.</p>
+        </div>
+
+        <div class="field-group">
+          <label>Passport Photo</label>
+          <div class="upload-area" id="area-passportPhoto">
+            <input type="file" id="passportPhoto" name="Passport Photo" accept=".jpg,.jpeg,.png" hidden>
+            <div class="icon">&#128247;</div>
+            <p><strong>Click to upload</strong> or drag and drop</p>
+            <div class="file-name"></div>
+          </div>
+          <p class="upload-note warning">Must be professionally photographed. Phone pictures will be rejected and cause delays.</p>
+        </div>
+
+        <div class="field-group">
+          <label>Proof of Address <span class="hint">(Phone bill / bank statement)</span></label>
+          <div class="upload-area" id="area-proofAddress">
+            <input type="file" id="proofAddress" name="Proof of Address" accept=".pdf,.jpg,.jpeg,.png" hidden>
+            <div class="icon">&#127968;</div>
+            <p><strong>Click to upload</strong> or drag and drop</p>
+            <div class="file-name"></div>
+          </div>
+          <p class="upload-note">Must show your full name and full address on the same document.</p>
+        </div>
+
+        <div class="optional-section">
+          <h3>If you have been or are currently a UAE resident</h3>
+          <div class="field-group">
+            <label>Visa Copy <span class="hint">(Optional)</span></label>
+            <div class="upload-area" id="area-visa">
+              <input type="file" id="visa" name="UAE Visa" accept=".pdf,.jpg,.jpeg,.png" hidden>
+              <div class="icon">&#128203;</div>
+              <p><strong>Click to upload</strong> or drag and drop</p>
+              <div class="file-name"></div>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Emirates ID <span class="hint">(Optional)</span></label>
+            <div class="upload-area" id="area-emiratesId">
+              <input type="file" id="emiratesId" name="Emirates ID" accept=".pdf,.jpg,.jpeg,.png" hidden>
+              <div class="icon">&#128179;</div>
+              <p><strong>Click to upload</strong> or drag and drop</p>
+              <div class="file-name"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" onclick="goToStep(2)">Back</button>
+          <button type="button" class="btn btn-primary" id="submitBtn" onclick="submitForm()">Submit Application</button>
+        </div>
+      </div>
+
+      <!-- Success -->
+      <div class="success-screen" id="successScreen">
+        <div class="checkmark-big">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <h2>Application Submitted</h2>
+        <p>Your documents have been sent to the Corpline team.<br>We'll be in touch shortly.</p>
+      </div>
+    </main>
+  </div>
+  </form>
+
+  <script>
+    var currentStep = 1;
+
+    // File upload handling
+    document.querySelectorAll('.upload-area').forEach(function(area) {
+      var input = area.querySelector('input[type="file"]');
+      area.addEventListener('click', function(e) {
+        if (e.target.closest('.remove-file')) return;
+        input.click();
+      });
+      input.addEventListener('change', function() { updateFileDisplay(area, input); });
+      area.addEventListener('dragover', function(e) { e.preventDefault(); area.classList.add('dragover'); });
+      area.addEventListener('dragleave', function() { area.classList.remove('dragover'); });
+      area.addEventListener('drop', function(e) {
+        e.preventDefault();
+        area.classList.remove('dragover');
+        if (e.dataTransfer.files.length) {
+          input.files = e.dataTransfer.files;
+          updateFileDisplay(area, input);
+        }
+      });
+    });
+
+    function updateFileDisplay(area, input) {
+      var nameEl = area.querySelector('.file-name');
+      if (input.files.length) {
+        var file = input.files[0];
+        var sizeMB = (file.size / 1024 / 1024).toFixed(1);
+        nameEl.innerHTML = file.name + ' (' + sizeMB + ' MB) <button type="button" class="remove-file" onclick="removeFile(event, \'' + input.id + '\')">&times; Remove</button>';
+        area.classList.add('has-file');
+      } else {
+        nameEl.innerHTML = '';
+        area.classList.remove('has-file');
+      }
+    }
+
+    function removeFile(e, inputId) {
+      e.stopPropagation();
+      var input = document.getElementById(inputId);
+      input.value = '';
+      var area = input.closest('.upload-area');
+      area.querySelector('.file-name').innerHTML = '';
+      area.classList.remove('has-file');
+    }
+
+    // Step navigation
+    function goToStep(step) {
+      if (step > currentStep && !validateStep(currentStep)) return;
+
+      document.querySelectorAll('.step-item').forEach(function(el) {
+        var s = parseInt(el.dataset.step);
+        el.classList.remove('active', 'completed');
+        if (s === step) el.classList.add('active');
+        else if (s < step) el.classList.add('completed');
+
+        var circle = el.querySelector('.step-circle');
+        if (s < step) {
+          circle.innerHTML = '<svg class="checkmark-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        } else {
+          circle.textContent = s;
+        }
+      });
+
+      document.querySelectorAll('.form-step').forEach(function(el) { el.classList.remove('active'); });
+      document.getElementById('step' + step).classList.add('active');
+      currentStep = step;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function validateStep(step) {
+      if (step === 1) {
+        var el = document.getElementById('company1');
+        if (!el.value.trim()) { highlightError(el); return false; }
+        return true;
+      }
+      if (step === 2) {
+        var ids = ['motherName', 'fatherName', 'homeAddress'];
+        for (var i = 0; i < ids.length; i++) {
+          var el = document.getElementById(ids[i]);
+          if (!el.value.trim()) { highlightError(el); return false; }
+        }
+        return true;
+      }
+      return true;
+    }
+
+    function highlightError(el) {
+      el.classList.add('error');
+      el.style.animation = 'shake 0.4s ease';
+      el.focus();
+      setTimeout(function() { el.style.animation = ''; }, 400);
+      el.addEventListener('input', function() { el.classList.remove('error'); }, { once: true });
+    }
+
+    // Submit
+    function submitForm() {
+      var requiredFiles = ['passport', 'passportPhoto', 'proofAddress'];
+      for (var i = 0; i < requiredFiles.length; i++) {
+        if (!document.getElementById(requiredFiles[i]).files.length) {
+          alert('Please upload all required documents:\n- Passport Copy\n- Passport Photo\n- Proof of Address');
+          return;
+        }
+      }
+
+      var btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Submitting...';
+
+      var formData = new FormData(document.getElementById('corplineForm'));
+
+      fetch(document.getElementById('corplineForm').action, {
+        method: 'POST',
+        body: formData,
+        headers: { 'Accept': 'application/json' }
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        if (!data.ok) throw new Error('fail');
+        document.querySelectorAll('.form-step').forEach(function(el) { el.classList.remove('active'); });
+        document.getElementById('successScreen').style.display = 'block';
+        document.querySelectorAll('.step-item').forEach(function(el) {
+          el.classList.remove('active');
+          el.classList.add('completed');
+          el.querySelector('.step-circle').innerHTML = '<svg class="checkmark-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        });
+      })
+      .catch(function(err) {
+        alert('Something went wrong. Please try again or contact us at hello@corpline.ae');
+        btn.disabled = false;
+        btn.textContent = 'Submit Application';
+      });
+    }
+  </script>
+</body>
+</html>
