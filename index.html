@@ -43,7 +43,10 @@
     input[type="text"], input[type="email"], textarea { width: 100%; padding: 12px 14px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 15px; font-family: inherit; transition: border-color 0.2s; background: #fff; }
     input[type="text"]:focus, input[type="email"]:focus, textarea:focus { outline: none; border-color: #111; }
     input.error { border-color: #e53935; }
+    textarea.error { border-color: #e53935; }
     .field-group { margin-bottom: 22px; }
+    .error-msg { color: #e53935; font-size: 13px; margin-top: 6px; display: none; }
+    .error-msg.visible { display: block; }
 
     /* Checkbox */
     .checkbox-row { display: flex; align-items: center; gap: 10px; margin-top: 28px; margin-bottom: 8px; padding: 14px 16px; background: #e8f5e9; border-radius: 8px; cursor: pointer; transition: background 0.2s; }
@@ -100,32 +103,59 @@
   </style>
 </head>
 <body>
-  <form id="corplineForm" action="https://formspree.io/f/YOUR_FORM_ID" method="POST" enctype="multipart/form-data">
+  <form id="corplineForm" action="https://formspree.io/f/xwvwolbj" method="POST" enctype="multipart/form-data">
   <div class="container">
     <aside class="sidebar">
       <div class="sidebar-logo"><span>corp</span>line</div>
       <ul class="steps">
         <li class="step-item active" data-step="1">
           <div class="step-circle">1</div>
-          <div class="step-label"><strong>Company Name</strong><small>Choose your company name</small></div>
+          <div class="step-label"><strong>Your Details</strong><small>Name &amp; contact info</small></div>
         </li>
         <li class="step-item" data-step="2">
           <div class="step-circle">2</div>
-          <div class="step-label"><strong>Information</strong><small>Personal details</small></div>
+          <div class="step-label"><strong>Company Name</strong><small>Choose your company name</small></div>
         </li>
         <li class="step-item" data-step="3">
           <div class="step-circle">3</div>
+          <div class="step-label"><strong>Information</strong><small>Family &amp; address details</small></div>
+        </li>
+        <li class="step-item" data-step="4">
+          <div class="step-circle">4</div>
           <div class="step-label"><strong>Documents</strong><small>Upload required files</small></div>
         </li>
       </ul>
     </aside>
 
     <main class="main">
-      <h1>Document Request</h1>
+      <h1 id="stepTitle">Your Details</h1>
       <p class="subtitle">Thank you for choosing Corpline. To move to the next steps, please complete the form below.</p>
 
-      <!-- Step 1: Company Name -->
+      <!-- Step 1: Your Details -->
       <div class="form-step active" id="step1">
+        <div class="field-group">
+          <label for="firstName">First Name</label>
+          <input type="text" id="firstName" name="First Name" placeholder="Enter your first name" required>
+        </div>
+        <div class="field-group">
+          <label for="lastName">Last Name</label>
+          <input type="text" id="lastName" name="Last Name" placeholder="Enter your last name" required>
+        </div>
+        <div class="field-group">
+          <label for="mobile">Mobile Number</label>
+          <input type="text" id="mobile" name="Mobile Number" placeholder="Enter your mobile number" required>
+        </div>
+        <div class="field-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" name="Email Address" placeholder="Enter your email address" required>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="goToStep(2)">Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Company Name -->
+      <div class="form-step" id="step2">
         <div class="field-group">
           <label for="company1">Company Name &mdash; Option 1 <span class="hint">(Top priority)</span></label>
           <input type="text" id="company1" name="Company Name Option 1" placeholder="Your preferred company name" required>
@@ -142,13 +172,15 @@
           <input type="checkbox" id="preApproved" name="Names Pre-Approved" value="Yes">
           <span>These names have already been agreed and approved</span>
         </label>
+        <p class="error-msg" id="step2Error"></p>
         <div class="btn-row">
-          <button type="button" class="btn btn-primary" onclick="goToStep(2)">Continue</button>
+          <button type="button" class="btn btn-secondary" onclick="goToStep(1)">Back</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(3)">Continue</button>
         </div>
       </div>
 
-      <!-- Step 2: Information -->
-      <div class="form-step" id="step2">
+      <!-- Step 3: Information -->
+      <div class="form-step" id="step3">
         <div class="field-group">
           <label for="motherName">Mother's Full Name</label>
           <input type="text" id="motherName" name="Mother Full Name" placeholder="Enter full name" required>
@@ -162,13 +194,13 @@
           <textarea id="homeAddress" name="Home Country Address" rows="3" placeholder="Enter your full home country address" required></textarea>
         </div>
         <div class="btn-row">
-          <button type="button" class="btn btn-secondary" onclick="goToStep(1)">Back</button>
-          <button type="button" class="btn btn-primary" onclick="goToStep(3)">Continue</button>
+          <button type="button" class="btn btn-secondary" onclick="goToStep(2)">Back</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(4)">Continue</button>
         </div>
       </div>
 
-      <!-- Step 3: Documents -->
-      <div class="form-step" id="step3">
+      <!-- Step 4: Documents -->
+      <div class="form-step" id="step4">
         <div class="field-group">
           <label>Passport Copy</label>
           <div class="upload-area" id="area-passport">
@@ -225,7 +257,7 @@
         </div>
 
         <div class="btn-row">
-          <button type="button" class="btn btn-secondary" onclick="goToStep(2)">Back</button>
+          <button type="button" class="btn btn-secondary" onclick="goToStep(3)">Back</button>
           <button type="button" class="btn btn-primary" id="submitBtn" onclick="submitForm()">Submit Application</button>
         </div>
       </div>
@@ -235,8 +267,8 @@
         <div class="checkmark-big">
           <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
         </div>
-        <h2>Application Submitted</h2>
-        <p>Your documents have been sent to the Corpline team.<br>We'll be in touch shortly.</p>
+        <h2>Form Successfully Submitted</h2>
+        <p>Your form has been successfully submitted to Corpline.<br>We look forward to working with you.</p>
       </div>
     </main>
   </div>
@@ -308,16 +340,68 @@
       document.querySelectorAll('.form-step').forEach(function(el) { el.classList.remove('active'); });
       document.getElementById('step' + step).classList.add('active');
       currentStep = step;
+
+      // Update page title per step
+      var titles = { 1: 'Your Details', 2: 'Company Name', 3: 'Information Request', 4: 'Upload Documents' };
+      document.getElementById('stepTitle').textContent = titles[step] || '';
+
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function validateStep(step) {
+      // Step 1: Your Details
       if (step === 1) {
-        var el = document.getElementById('company1');
-        if (!el.value.trim()) { highlightError(el); return false; }
+        var ids = ['firstName', 'lastName', 'mobile', 'email'];
+        for (var i = 0; i < ids.length; i++) {
+          var el = document.getElementById(ids[i]);
+          if (!el.value.trim()) { highlightError(el); return false; }
+        }
         return true;
       }
+      // Step 2: Company Name
       if (step === 2) {
+        var company1 = document.getElementById('company1');
+        var company2 = document.getElementById('company2');
+        var company3 = document.getElementById('company3');
+        var preApproved = document.getElementById('preApproved').checked;
+        var errorMsg = document.getElementById('step2Error');
+
+        // Hide previous error
+        errorMsg.classList.remove('visible');
+
+        if (preApproved) {
+          // Checkbox ticked: only need Option 1
+          if (!company1.value.trim()) {
+            errorMsg.textContent = 'Please put the approved name in Company Name Option 1.';
+            errorMsg.classList.add('visible');
+            highlightError(company1);
+            return false;
+          }
+        } else {
+          // Checkbox NOT ticked: need all 3 options
+          if (!company1.value.trim()) {
+            errorMsg.textContent = 'Please provide all three company name options.';
+            errorMsg.classList.add('visible');
+            highlightError(company1);
+            return false;
+          }
+          if (!company2.value.trim()) {
+            errorMsg.textContent = 'Please provide all three company name options.';
+            errorMsg.classList.add('visible');
+            highlightError(company2);
+            return false;
+          }
+          if (!company3.value.trim()) {
+            errorMsg.textContent = 'Please provide all three company name options.';
+            errorMsg.classList.add('visible');
+            highlightError(company3);
+            return false;
+          }
+        }
+        return true;
+      }
+      // Step 3: Information
+      if (step === 3) {
         var ids = ['motherName', 'fatherName', 'homeAddress'];
         for (var i = 0; i < ids.length; i++) {
           var el = document.getElementById(ids[i]);
